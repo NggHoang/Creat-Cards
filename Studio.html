@@ -1,0 +1,1465 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<title>Maison Studio · Hệ thống tạo thẻ bài bất động sản</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
+
+<style>
+/* ─────────── Design tokens ─────────── */
+:root {
+  --ink: #1a1714;
+  --ink-soft: #4a4239;
+  --muted: #8a7e6a;
+  --gold: #8a6a3a;
+  --gold-light: #b89055;
+  --gold-bright: #c8a061;
+  --paper: #ece5d6;
+  --paper-light: #f6f1e8;
+  --paper-tint: #faf7f1;
+  --line: #d8cdb5;
+  --line-soft: #e1d8c5;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Manrope', sans-serif;
+  font-feature-settings: 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ─────────── Topbar ─────────── */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--paper-tint);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.brand { display: flex; gap: 14px; align-items: center; }
+.brand-mark {
+  width: 40px; height: 40px;
+  border: 1px solid var(--ink);
+  display: grid; place-items: center;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px; font-style: italic;
+  flex-shrink: 0;
+}
+.brand-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; letter-spacing: 0.22em;
+}
+.brand-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px; letter-spacing: 0.2em;
+  color: var(--muted); margin-top: 2px;
+}
+
+.topbar-r { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--ink);
+  padding: 2px;
+  background: var(--paper-light);
+}
+.seg button {
+  background: transparent; border: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--ink); padding: 8px 14px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.seg button:hover { color: var(--gold); }
+.seg button.seg-on { background: var(--ink); color: var(--paper-light); }
+
+.t-btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  padding: 10px 16px; cursor: pointer;
+  border: 1px solid var(--ink); background: transparent; color: var(--ink);
+  transition: all 0.2s;
+}
+.t-btn.primary { background: var(--ink); color: var(--paper-light); }
+.t-btn.primary:hover { background: var(--gold); border-color: var(--gold); }
+.t-btn.ghost:hover { background: var(--ink); color: var(--paper-light); }
+
+/* ─────────── Layout ─────────── */
+.main {
+  display: grid;
+  grid-template-columns: 440px 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+.form {
+  background: var(--paper-tint);
+  border-right: 1px solid var(--line);
+  padding: 28px 28px 40px;
+  overflow-y: auto;
+  height: calc(100vh - 73px);
+  position: sticky; top: 73px;
+}
+.form::-webkit-scrollbar { width: 8px; }
+.form::-webkit-scrollbar-track { background: transparent; }
+.form::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+.form::-webkit-scrollbar-thumb:hover { background: var(--gold-light); }
+
+.form-foot {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px; letter-spacing: 0.14em;
+  color: var(--muted);
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line-soft);
+  margin-top: 12px;
+  line-height: 1.6;
+}
+.form-foot strong { color: var(--ink); font-weight: 500; }
+
+/* ─────────── Section ─────────── */
+.sec { margin-bottom: 32px; }
+.sec-h {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px; letter-spacing: 0.24em;
+  color: var(--gold);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+  text-transform: uppercase;
+}
+
+/* ─────────── Form fields ─────────── */
+.fld { margin-bottom: 12px; }
+.fld-h {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  margin-bottom: 6px;
+}
+.fld-l {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px; letter-spacing: 0.2em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.fld-hint {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px; letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.inp {
+  width: 100%;
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.inp:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(138, 106, 58, 0.12);
+}
+.inp.ta {
+  resize: vertical;
+  line-height: 1.55;
+  min-height: 90px;
+}
+.inp.inp-score {
+  width: 70px;
+  padding: 6px 8px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* analysis rows */
+.anl-row {
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.anl-row:last-child { border-bottom: none; }
+.anl-row-h {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  margin-bottom: 6px;
+  align-items: center;
+}
+.anl-score {
+  display: flex; align-items: center; gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px; color: var(--muted);
+}
+
+/* ─────────── Image uploader ─────────── */
+.img-up { display: flex; flex-direction: column; gap: 10px; }
+.img-up-prev {
+  border: 1px solid var(--line);
+  background: #fff;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  position: relative;
+}
+.img-up-prev img {
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+.img-up-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.img-up-empty {
+  width: 100%;
+  border: 1px dashed var(--gold-light);
+  background: #fff;
+  padding: 26px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  cursor: pointer;
+  color: var(--gold);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px; letter-spacing: 0.2em; text-transform: uppercase;
+  transition: all 0.2s;
+}
+.img-up-empty:hover { background: var(--paper-light); border-color: var(--gold); }
+.img-up-icon {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 32px; line-height: 1; font-weight: 300;
+}
+.img-up-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px; letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* ─────────── AI button ─────────── */
+.ai-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: transparent;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase;
+  padding: 6px 10px; cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.ai-btn:hover:not(:disabled) {
+  background: var(--gold);
+  color: var(--paper-light);
+}
+.ai-btn:disabled { opacity: 0.65; cursor: wait; }
+.ai-btn .ai-spark { font-size: 11px; line-height: 1; }
+.ai-btn.busy .ai-spark { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─────────── Preview ─────────── */
+.preview-wrap {
+  background:
+    radial-gradient(ellipse at top, rgba(184, 144, 85, 0.06), transparent 60%),
+    var(--paper);
+  overflow-y: auto;
+  height: calc(100vh - 73px);
+  position: relative;
+}
+.preview-wrap::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(138, 106, 58, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(138, 106, 58, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 80%);
+}
+
+.preview-stage {
+  position: relative;
+  padding: 48px;
+  display: flex;
+  gap: 48px;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: wrap;
+  min-height: 100%;
+}
+
+.card-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.frame-label {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  color: var(--muted);
+  text-transform: uppercase;
+  padding: 0 4px;
+}
+.card-host {
+  box-shadow:
+    0 1px 0 rgba(26, 23, 20, 0.05),
+    0 24px 60px -20px rgba(26, 23, 20, 0.18),
+    0 60px 120px -40px rgba(26, 23, 20, 0.18);
+}
+
+/* ─────────── Toast ─────────── */
+.toast {
+  position: fixed;
+  bottom: 28px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--paper-light);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  padding: 12px 22px;
+  z-index: 100;
+  text-transform: uppercase;
+  border: 1px solid var(--gold);
+  animation: toast-in 0.3s ease-out;
+}
+@keyframes toast-in {
+  from { transform: translate(-50%, 20px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+/* ─────────── Responsive ─────────── */
+@media (max-width: 1100px) {
+  .main { grid-template-columns: 1fr; }
+  .form {
+    position: static;
+    height: auto;
+    max-height: none;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .preview-wrap { height: auto; }
+}
+@media (max-width: 640px) {
+  .topbar { flex-direction: column; align-items: flex-start; }
+  .preview-stage { padding: 24px; gap: 24px; }
+  .card-host { transform: scale(0.75); transform-origin: top center; margin-bottom: -20%; }
+}
+
+/* ─────────── Print ─────────── */
+@page { size: A3; margin: 12mm; }
+
+@media print {
+  body { background: white; }
+  .no-print { display: none !important; }
+  .main { grid-template-columns: 1fr; display: block; }
+  .form { display: none; }
+  .preview-wrap {
+    height: auto;
+    overflow: visible;
+    background: white;
+    padding: 0;
+  }
+  .preview-wrap::before { display: none; }
+  .preview-stage {
+    padding: 0;
+    display: block;
+  }
+  .card-frame { break-inside: avoid; page-break-inside: avoid; margin-bottom: 20mm; }
+  .card-host { box-shadow: none; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+/* ─────────── Default card data ─────────── */
+window.DEFAULT_CARD_DATA = {
+  name: "Maison d'Or",
+  highlight: "d'Or",
+  eyebrow: "BIỆT THỰ · ULTRA-LUXURY · ĐÀ LẠT",
+  tagline: "Một dinh thự — một di sản — một đời người.",
+  reference: "№ 0412 / 2026",
+  address1: "12 Trần Phú, Phường 5",
+  address2: "Đà Lạt, Lâm Đồng",
+  area: "450",
+  plot: "850",
+  floors: "3",
+  bedrooms: "5",
+  price: "38,5",
+  priceUnit: "tỷ",
+  pricePerUnit: "82.6 tr / m² đất",
+  legalLine1: "Sổ hồng riêng — chính chủ",
+  legalLine2: "Đất ở lâu dài · sẵn công chứng",
+  saleName: "Mr. Hoàng Trung",
+  saleRole: "Senior Property Advisor",
+  salePhone: "0908 123 456",
+  saleEmail: "trung@maison.vn",
+  description: "Tọa lạc trên triền đồi thông cổ ở độ cao 1.520 m, biệt thự mang phong cách kiến trúc Pháp đương đại với mái dốc đá ardoise, ban công granite và sân vườn 400 m² phủ kín hoa sứ trắng quanh năm. Nội thất hoàn thiện gỗ óc chó Mỹ, marble Carrara và đồng patina handcrafted tại Milan.",
+  analysis: [
+    { label: "Vị trí",      text: "Trung tâm phố cổ · view hồ Xuân Hương",  score: 9.6 },
+    { label: "Pháp lý",     text: "Sổ riêng minh bạch · sang tên nhanh",     score: 10.0 },
+    { label: "Sinh lời",    text: "Airbnb 14–18 tr/đêm · ROI 6.4%/năm",      score: 8.8 },
+    { label: "Thanh khoản", text: "Cao — phân khúc > 30 tỷ khan hiếm",       score: 8.2 },
+  ],
+  brandShort: "M·I",
+  brandName: "MAISON · IMMOBILIER",
+  brandTag: "Bất động sản di sản · từ 1998",
+
+  // Product image (data URL or empty)
+  imageUrl: "",
+};
+
+/* ─────────── AI helpers ─────────── */
+window.RealEstateAI = {
+  async describe(d) {
+    const prompt =
+`Bạn là copywriter của một công ty bất động sản cao cấp Việt Nam. Viết MỘT đoạn mô tả 3–4 câu, độ dài 55–85 từ, cho sản phẩm:
+- Tên: ${d.name}
+- Phân loại: ${d.eyebrow}
+- Vị trí: ${d.address1}, ${d.address2}
+- Diện tích: ${d.area} m² sàn / ${d.plot} m² đất, ${d.floors} tầng, ${d.bedrooms} phòng ngủ
+- Pháp lý: ${d.legalLine1}; ${d.legalLine2}
+
+Yêu cầu:
+- Văn phong sang trọng, giàu hình ảnh, kiểu tạp chí Robb Report / Forbes Life / Wallpaper*.
+- KHÔNG dùng cliché như "tuyệt phẩm", "đẳng cấp", "siêu phẩm", "khẳng định vị thế", "kiệt tác".
+- Tập trung mô tả CHẤT LIỆU, KHÔNG GIAN, BỐI CẢNH, ÁNH SÁNG.
+- Trả lời CHỈ đoạn văn, không tiêu đề, không markdown, không dấu nháy bao quanh.`;
+    const out = await window.claude.complete(prompt);
+    return out.trim().replace(/^["'""]+|["'""]+$/g, '');
+  },
+
+  async tagline(d) {
+    const prompt =
+`Viết MỘT slogan ngắn (8–14 từ) cho bất động sản "${d.name}" — ${d.eyebrow}, tại ${d.address2}.
+Văn phong thi vị, kiểu tagline của Hermès / Aman. Có thể dùng dấu gạch ngang chia ý. Tránh cliché BĐS. Trả về chỉ câu slogan, không dấu nháy.`;
+    const out = await window.claude.complete(prompt);
+    return out.trim().replace(/^["'""]+|["'""]+$/g, '');
+  },
+
+  async analysis(d) {
+    const prompt =
+`Bạn là chuyên gia phân tích đầu tư BĐS Việt Nam. Phân tích sản phẩm:
+- Tên: ${d.name}
+- Loại: ${d.eyebrow}
+- Vị trí: ${d.address1}, ${d.address2}
+- Diện tích: ${d.area} m² sàn / ${d.plot} m² đất
+- Giá: ${d.price} ${d.priceUnit}
+
+Viết phân tích cho 4 tiêu chí: "Vị trí", "Pháp lý", "Sinh lời", "Thanh khoản".
+Mỗi tiêu chí có:
+- "text": câu nhận xét 6–14 từ, sắc và cụ thể (có thể ước lượng số liệu thị trường hợp lý)
+- "score": điểm 7.0–10.0 (1 chữ số thập phân)
+
+Trả về CHỈ JSON array hợp lệ:
+[{"label":"Vị trí","text":"...","score":9.4},{"label":"Pháp lý","text":"...","score":10.0},{"label":"Sinh lời","text":"...","score":8.6},{"label":"Thanh khoản","text":"...","score":8.0}]
+KHÔNG markdown, KHÔNG giải thích.`;
+    const out = await window.claude.complete(prompt);
+    const match = out.match(/\[[\s\S]*\]/);
+    if (!match) throw new Error('không parse được JSON');
+    const arr = JSON.parse(match[0]);
+    if (!Array.isArray(arr) || arr.length !== 4) throw new Error('JSON sai định dạng');
+    return arr.map(a => ({ label: String(a.label), text: String(a.text), score: Number(a.score) }));
+  },
+
+  async fillAll(seed) {
+    const prompt =
+`Bạn là biên tập viên BĐS. Tạo dữ liệu MẪU cho MỘT sản phẩm bất động sản cao cấp Việt Nam.
+${seed ? `Gợi ý từ người dùng: "${seed}"` : 'Hãy tự chọn loại sản phẩm, địa điểm và phân khúc.'}
+
+Trả về CHỈ JSON hợp lệ với CHÍNH XÁC các khóa sau (không thêm khóa khác):
+{
+  "name": "Tên riêng của sản phẩm (2–4 từ)",
+  "highlight": "Phần trong tên sẽ in nghiêng (1 từ, phải là một phần của name)",
+  "eyebrow": "DÒNG PHÂN LOẠI VIẾT HOA (vd: BIỆT THỰ · ULTRA-LUXURY · ĐÀ LẠT)",
+  "tagline": "Slogan thi vị 8–14 từ",
+  "reference": "№ XXXX / 2026",
+  "address1": "Số nhà và đường",
+  "address2": "Phường/quận, Tỉnh/TP",
+  "area": "số m² sàn",
+  "plot": "số m² đất",
+  "floors": "số tầng",
+  "bedrooms": "số PN",
+  "price": "số (có thể có dấu phẩy)",
+  "priceUnit": "tỷ hoặc tr",
+  "legalLine1": "Mô tả pháp lý dòng 1",
+  "legalLine2": "Mô tả pháp lý dòng 2",
+  "saleName": "Họ tên Việt",
+  "saleRole": "Chức danh sale",
+  "salePhone": "số điện thoại VN",
+  "saleEmail": "email",
+  "description": "Mô tả 55–85 từ, văn phong sang trọng",
+  "analysis": [
+    {"label":"Vị trí","text":"...","score":0},
+    {"label":"Pháp lý","text":"...","score":0},
+    {"label":"Sinh lời","text":"...","score":0},
+    {"label":"Thanh khoản","text":"...","score":0}
+  ]
+}
+
+Văn phong: sang trọng, không cliché. KHÔNG markdown.`;
+    const out = await window.claude.complete(prompt);
+    const match = out.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('không parse được JSON');
+    return JSON.parse(match[0]);
+  },
+};
+</script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+
+/* ─────────── Portrait Card ─────────── */
+function PortraitCard({ d }) {
+  const data = d || window.DEFAULT_CARD_DATA;
+  const nameParts = (() => {
+    if (!data.highlight) return [data.name, '', ''];
+    const idx = data.name.indexOf(data.highlight);
+    if (idx < 0) return [data.name, '', ''];
+    return [
+      data.name.slice(0, idx),
+      data.highlight,
+      data.name.slice(idx + data.highlight.length),
+    ];
+  })();
+
+  return (
+    <div className="pt-card">
+      <div className="pt-header">
+        <div className="pt-brand">
+          <div className="pt-brand-mark">{data.brandShort}</div>
+          <div className="pt-brand-name">
+            <div>{data.brandName}</div>
+            <div className="pt-brand-sub">{data.brandTag}</div>
+          </div>
+        </div>
+        <div className="pt-ref">{data.reference}</div>
+      </div>
+
+      <div className="pt-media">
+        {data.imageUrl ? (
+          <img className="pt-media-img" src={data.imageUrl} alt={data.name} />
+        ) : (
+          <>
+            <div className="pt-stripes"></div>
+            <div className="pt-media-caption">ẢNH MẶT TIỀN — 16 : 9</div>
+          </>
+        )}
+        <div className="pt-media-tag">★ NEW LISTING</div>
+        <div className="pt-media-corner tl"></div>
+        <div className="pt-media-corner tr"></div>
+        <div className="pt-media-corner bl"></div>
+        <div className="pt-media-corner br"></div>
+      </div>
+
+      <div className="pt-title-row">
+        <div className="pt-eyebrow">{data.eyebrow}</div>
+        <h1 className="pt-title">
+          {nameParts[0]}
+          {nameParts[1] && <em>{nameParts[1]}</em>}
+          {nameParts[2]}
+        </h1>
+        <div className="pt-loc">{data.address1} · {data.address2}</div>
+      </div>
+
+      <div className="pt-rule"></div>
+
+      <div className="pt-stats">
+        <div className="pt-stat">
+          <div><span className="pt-stat-n">{data.area}</span><span className="pt-stat-u">m²</span></div>
+          <div className="pt-stat-k">Diện tích sàn</div>
+        </div>
+        <div className="pt-stat">
+          <div><span className="pt-stat-n">{data.bedrooms}</span><span className="pt-stat-u">PN</span></div>
+          <div className="pt-stat-k">Phòng ngủ</div>
+        </div>
+        <div className="pt-stat">
+          <div><span className="pt-stat-n">{data.price}</span><span className="pt-stat-u">{data.priceUnit}</span></div>
+          <div className="pt-stat-k">Giá bán</div>
+        </div>
+        <div className="pt-stat">
+          <div><span className="pt-stat-n">{data.floors}</span><span className="pt-stat-u">F</span></div>
+          <div className="pt-stat-k">Số tầng</div>
+        </div>
+      </div>
+
+      <div className="pt-rule"></div>
+
+      <div className="pt-info">
+        <div className="pt-info-row">
+          <div className="pt-info-k">PHÁP LÝ</div>
+          <div className="pt-info-v">{data.legalLine1} · {data.legalLine2}</div>
+        </div>
+        <div className="pt-info-row">
+          <div className="pt-info-k">DIỆN TÍCH ĐẤT</div>
+          <div className="pt-info-v">{data.plot} m² · {data.floors} tầng · {data.bedrooms} phòng ngủ</div>
+        </div>
+        <div className="pt-info-row">
+          <div className="pt-info-k">ĐỊA CHỈ</div>
+          <div className="pt-info-v">{data.address1}, {data.address2}</div>
+        </div>
+      </div>
+
+      <div className="pt-rule"></div>
+
+      <div className="pt-desc">
+        <div className="pt-section-h">Mô tả sản phẩm</div>
+        <p>{data.description}</p>
+      </div>
+
+      <div className="pt-analysis">
+        <div className="pt-section-h">Phân tích &amp; đánh giá</div>
+        <div className="pt-anl-grid">
+          {data.analysis.map((a, i) => (
+            <div className="pt-anl" key={i}>
+              <div className="pt-anl-h">{a.label}</div>
+              <div className="pt-anl-bar"><div style={{ width: `${(a.score / 10) * 100}%` }}></div></div>
+              <div className="pt-anl-v">{a.score.toFixed(1)} / 10 · {a.text}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="pt-rule"></div>
+
+      <div className="pt-contact">
+        <div className="pt-contact-l">
+          <div className="pt-contact-name">{data.saleName}</div>
+          <div className="pt-contact-role">{data.saleRole}</div>
+        </div>
+        <div className="pt-contact-r">
+          <div className="pt-contact-phone">{data.salePhone}</div>
+          <div className="pt-contact-mail">{data.saleEmail}</div>
+        </div>
+      </div>
+
+      <style>{`
+        .pt-card {
+          width: 520px;
+          background: #faf7f1;
+          color: #1f1c18;
+          font-family: 'Manrope', sans-serif;
+          padding: 36px 36px 30px;
+          display: flex;
+          flex-direction: column;
+          gap: 18px;
+          border: 1px solid #e1d8c5;
+        }
+        .pt-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .pt-brand { display: flex; align-items: center; gap: 12px; }
+        .pt-brand-mark {
+          width: 40px; height: 40px;
+          border: 1px solid #1f1c18;
+          display: grid; place-items: center;
+          font-family: 'Cormorant Garamond', serif;
+          font-size: 16px; font-style: italic; letter-spacing: 0.02em;
+          flex-shrink: 0;
+        }
+        .pt-brand-name {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px; letter-spacing: 0.16em; line-height: 1.3;
+        }
+        .pt-brand-sub { color: #8a7e6a; margin-top: 2px; }
+        .pt-ref {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px; letter-spacing: 0.16em; color: #8a7e6a;
+        }
+        .pt-media { aspect-ratio: 16/9; background: #2a2419; position: relative; overflow: hidden; }
+        .pt-media-img {
+          position: absolute; inset: 0;
+          width: 100%; height: 100%;
+          object-fit: cover;
+          display: block;
+          z-index: 0;
+        }
+        .pt-stripes {
+          position: absolute; inset: 0;
+          background-image: repeating-linear-gradient(120deg, #2a2419 0 26px, #322a1d 26px 27px);
+        }
+        .pt-media-tag {
+          position: absolute; top: 14px; left: 14px;
+          background: #b89055; color: #1f1c18;
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 9.5px; letter-spacing: 0.18em;
+          padding: 6px 10px; z-index: 2;
+        }
+        .pt-media-caption {
+          position: absolute; inset: 0; display: grid; place-items: center;
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px; letter-spacing: 0.2em; color: #6b5f4a; z-index: 1;
+        }
+        .pt-media-corner { position: absolute; width: 14px; height: 14px; border: 1px solid #b89055; z-index: 2; }
+        .pt-media-corner.tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+        .pt-media-corner.tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+        .pt-media-corner.bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+        .pt-media-corner.br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+        .pt-title-row { display: flex; flex-direction: column; gap: 8px; }
+        .pt-eyebrow {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px; letter-spacing: 0.22em; color: #8a6a3a;
+        }
+        .pt-title {
+          font-family: 'Cormorant Garamond', serif;
+          font-weight: 400; font-size: 44px; line-height: 1;
+          letter-spacing: -0.015em; margin: 0;
+        }
+        .pt-title em { font-style: italic; font-weight: 300; color: #8a6a3a; }
+        .pt-loc { font-size: 12.5px; color: #4a4239; line-height: 1.5; }
+        .pt-rule { height: 1px; background: #d8cdb5; }
+        .pt-stats { display: grid; grid-template-columns: repeat(4, 1fr); }
+        .pt-stat {
+          display: flex; flex-direction: column; align-items: flex-start;
+          padding: 4px 0 4px 12px; position: relative;
+        }
+        .pt-stat:first-child { padding-left: 0; }
+        .pt-stat + .pt-stat::before {
+          content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 1px; background: #d8cdb5;
+        }
+        .pt-stat-n {
+          font-family: 'Cormorant Garamond', serif;
+          font-size: 38px; font-weight: 500; line-height: 1; color: #1f1c18;
+        }
+        .pt-stat-u {
+          font-family: 'Cormorant Garamond', serif;
+          font-size: 18px; font-style: italic; color: #8a6a3a; margin-left: 4px;
+        }
+        .pt-stat-k {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 9px; letter-spacing: 0.18em; color: #8a7e6a; margin-top: 8px;
+        }
+        .pt-info { display: flex; flex-direction: column; gap: 10px; }
+        .pt-info-row { display: grid; grid-template-columns: 110px 1fr; gap: 18px; align-items: baseline; }
+        .pt-info-k {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 9.5px; letter-spacing: 0.2em; color: #8a6a3a;
+        }
+        .pt-info-v { font-size: 12.5px; line-height: 1.55; color: #2a251e; }
+        .pt-section-h {
+          font-family: 'Cormorant Garamond', serif; font-style: italic;
+          font-size: 19px; color: #8a6a3a; margin-bottom: 8px;
+        }
+        .pt-desc p {
+          margin: 0; font-size: 12.5px; line-height: 1.65; color: #2a251e; text-wrap: pretty;
+        }
+        .pt-anl-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; row-gap: 14px; }
+        .pt-anl-h {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 9.5px; letter-spacing: 0.18em; color: #4a4239; margin-bottom: 6px;
+        }
+        .pt-anl-bar { height: 2px; background: #e8dec4; position: relative; margin-bottom: 6px; }
+        .pt-anl-bar div { height: 100%; background: #8a6a3a; }
+        .pt-anl-v {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 9.5px; letter-spacing: 0.1em; color: #6b6055;
+        }
+        .pt-contact { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 4px; }
+        .pt-contact-name {
+          font-family: 'Cormorant Garamond', serif; font-size: 22px; font-style: italic; color: #1f1c18;
+        }
+        .pt-contact-role {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 9.5px; letter-spacing: 0.14em; color: #8a7e6a; margin-top: 2px;
+        }
+        .pt-contact-r { text-align: right; }
+        .pt-contact-phone {
+          font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 500;
+          color: #8a6a3a; letter-spacing: 0.02em;
+        }
+        .pt-contact-mail {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 9.5px; letter-spacing: 0.14em; color: #8a7e6a; margin-top: 2px;
+        }
+      `}</style>
+    </div>
+  );
+}
+
+/* ─────────── Noir Card ─────────── */
+function NoirCard({ d }) {
+  const data = d || window.DEFAULT_CARD_DATA;
+  const nameParts = (() => {
+    if (!data.highlight) return [data.name, '', ''];
+    const idx = data.name.indexOf(data.highlight);
+    if (idx < 0) return [data.name, '', ''];
+    return [
+      data.name.slice(0, idx),
+      data.highlight,
+      data.name.slice(idx + data.highlight.length),
+    ];
+  })();
+
+  return (
+    <div className="nr-card">
+      <div className="nr-grain"></div>
+      <div className="nr-inner">
+        <div className="nr-top">
+          <div className="nr-mono">
+            <div className="nr-mono-l">PRIVATE COLLECTION</div>
+            <div className="nr-mono-r">{data.reference}</div>
+          </div>
+          <div className="nr-rule-gold"></div>
+        </div>
+
+        <div className="nr-hero">
+          <div className="nr-hero-media">
+            {data.imageUrl ? (
+              <img className="nr-hero-img" src={data.imageUrl} alt={data.name} />
+            ) : (
+              <>
+                <div className="nr-hero-stripes"></div>
+                <div className="nr-hero-cap">[ ẢNH ÁNH ĐÊM — 21 : 9 ]</div>
+              </>
+            )}
+            <div className="nr-hero-badge">
+              <div className="nr-hero-badge-n">{data.price}</div>
+              <div className="nr-hero-badge-u">{data.priceUnit.toUpperCase()} ₫</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="nr-headline">
+          <div className="nr-eyebrow">{data.eyebrow}</div>
+          <h1 className="nr-title">
+            {nameParts[0]}
+            {nameParts[1] && <span className="nr-gold">{nameParts[1]}</span>}
+            {nameParts[2]}
+          </h1>
+          <div className="nr-sub">{data.tagline}</div>
+        </div>
+
+        <div className="nr-gridtop">
+          <div className="nr-cell">
+            <div className="nr-cell-k">VỊ TRÍ</div>
+            <div className="nr-cell-v">{data.address1}<br />{data.address2}</div>
+          </div>
+          <div className="nr-cell">
+            <div className="nr-cell-k">DIỆN TÍCH</div>
+            <div className="nr-cell-v">{data.area} m² sàn / {data.plot} m² đất<br />{data.floors} tầng · {data.bedrooms} phòng ngủ</div>
+          </div>
+          <div className="nr-cell">
+            <div className="nr-cell-k">PHÁP LÝ</div>
+            <div className="nr-cell-v">{data.legalLine1}<br />{data.legalLine2}</div>
+          </div>
+          <div className="nr-cell">
+            <div className="nr-cell-k">LIÊN HỆ</div>
+            <div className="nr-cell-v">
+              <span className="nr-gold">{data.salePhone}</span><br />
+              {data.saleName} — Sale
+            </div>
+          </div>
+        </div>
+
+        <div className="nr-rule-gold"></div>
+
+        <div className="nr-twocol">
+          <div className="nr-col">
+            <div className="nr-h">— Mô tả</div>
+            <p className="nr-p">{data.description}</p>
+          </div>
+          <div className="nr-col">
+            <div className="nr-h">— Phân tích đánh giá</div>
+            <ul className="nr-list">
+              {data.analysis.map((a, i) => (
+                <li key={i}>
+                  <span className="nr-list-k">{a.label.toUpperCase()}</span>
+                  <span className="nr-list-v">{a.text} · <span className="nr-gold">{a.score.toFixed(1)}/10</span></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="nr-rule-gold"></div>
+
+        <div className="nr-foot">
+          <div className="nr-foot-l">
+            <div className="nr-foot-brand">{data.brandName}</div>
+            <div className="nr-foot-tag">{data.brandTag}</div>
+          </div>
+          <div className="nr-foot-r">
+            <button className="nr-btn">Đặt lịch xem riêng tư →</button>
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        .nr-card {
+          width: 820px;
+          background: #0c0a08;
+          color: #e8dec4;
+          font-family: 'Manrope', sans-serif;
+          position: relative;
+          overflow: hidden;
+        }
+        .nr-grain {
+          position: absolute; inset: 0;
+          background-image:
+            radial-gradient(ellipse at 20% 0%, rgba(184,144,85,0.08), transparent 50%),
+            radial-gradient(ellipse at 80% 100%, rgba(184,144,85,0.06), transparent 50%);
+          pointer-events: none;
+        }
+        .nr-inner {
+          position: relative; padding: 32px 36px 28px;
+          display: flex; flex-direction: column; gap: 18px;
+        }
+        .nr-mono {
+          display: flex; justify-content: space-between;
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px; letter-spacing: 0.24em; color: #8a7252;
+        }
+        .nr-rule-gold {
+          height: 1px;
+          background: linear-gradient(90deg, transparent, #8a6a3a 18%, #b89055 50%, #8a6a3a 82%, transparent);
+        }
+        .nr-hero-media { aspect-ratio: 21/9; background: #110d0a; position: relative; overflow: hidden; border: 1px solid #25201a; }
+        .nr-hero-img {
+          position: absolute; inset: 0;
+          width: 100%; height: 100%;
+          object-fit: cover;
+          display: block;
+          z-index: 0;
+        }
+        .nr-hero-stripes {
+          position: absolute; inset: 0;
+          background-image: repeating-linear-gradient(110deg, #0e0b08 0 32px, #14100c 32px 33px);
+        }
+        .nr-hero-cap {
+          position: absolute; inset: 0; display: grid; place-items: center;
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px; letter-spacing: 0.22em; color: #4a4032;
+        }
+        .nr-hero-badge {
+          position: absolute; bottom: 18px; right: 22px;
+          background: rgba(12,10,8,0.85);
+          backdrop-filter: blur(8px);
+          border: 1px solid #8a6a3a;
+          padding: 12px 18px;
+          display: flex; align-items: baseline; gap: 8px;
+        }
+        .nr-hero-badge-n {
+          font-family: 'Cormorant Garamond', serif;
+          font-size: 32px; font-weight: 500; color: #e8dec4; line-height: 1;
+        }
+        .nr-hero-badge-u {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px; letter-spacing: 0.2em; color: #b89055;
+        }
+        .nr-headline { text-align: center; padding: 12px 0 6px; }
+        .nr-eyebrow {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px; letter-spacing: 0.32em; color: #8a7252; margin-bottom: 14px;
+        }
+        .nr-title {
+          font-family: 'Cormorant Garamond', serif;
+          font-weight: 300; font-size: 92px; line-height: 0.9;
+          letter-spacing: -0.01em; margin: 0; color: #f0e6cc;
+        }
+        .nr-gold { color: #c8a061; font-style: italic; }
+        .nr-sub {
+          font-family: 'Cormorant Garamond', serif; font-style: italic;
+          font-size: 17px; color: #8a7252; margin-top: 12px;
+        }
+        .nr-gridtop { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 4px; }
+        .nr-cell { padding: 6px 18px 6px 0; border-right: 1px solid #25201a; }
+        .nr-cell:nth-child(2), .nr-cell:nth-child(3), .nr-cell:nth-child(4) { padding-left: 18px; }
+        .nr-cell:last-child { border-right: none; }
+        .nr-cell-k {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 9.5px; letter-spacing: 0.22em; color: #8a7252; margin-bottom: 10px;
+        }
+        .nr-cell-v { font-size: 12.5px; line-height: 1.5; color: #d4c69e; }
+        .nr-twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+        .nr-h {
+          font-family: 'Cormorant Garamond', serif; font-style: italic;
+          font-size: 20px; color: #c8a061; margin-bottom: 12px;
+        }
+        .nr-p { font-size: 13px; line-height: 1.7; color: #c4b894; margin: 0; text-wrap: pretty; }
+        .nr-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 9px; }
+        .nr-list li {
+          display: grid; grid-template-columns: 92px 1fr; gap: 12px;
+          font-size: 12.5px; color: #c4b894; line-height: 1.5;
+        }
+        .nr-list-k {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 9.5px; letter-spacing: 0.2em; color: #8a7252; padding-top: 3px;
+        }
+        .nr-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+        .nr-foot-brand {
+          font-family: 'Cormorant Garamond', serif; font-style: italic;
+          font-size: 20px; color: #e8dec4; letter-spacing: 0.06em;
+        }
+        .nr-foot-tag {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 9.5px; letter-spacing: 0.18em; color: #8a7252; margin-top: 2px;
+        }
+        .nr-btn {
+          background: transparent; border: 1px solid #c8a061; color: #c8a061;
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10.5px; letter-spacing: 0.22em;
+          padding: 14px 22px; text-transform: uppercase; cursor: pointer; transition: all 0.25s;
+        }
+        .nr-btn:hover { background: #c8a061; color: #0c0a08; }
+      `}</style>
+    </div>
+  );
+}
+
+/* ─────────── Form primitives ─────────── */
+function Field({ label, hint, children, action }) {
+  return (
+    <div className="fld">
+      <div className="fld-h">
+        <label className="fld-l">{label}</label>
+        {action}
+      </div>
+      {children}
+      {hint && <div className="fld-hint">{hint}</div>}
+    </div>
+  );
+}
+
+function Input({ value, onChange, ...rest }) {
+  return <input className="inp" value={value} onChange={e => onChange(e.target.value)} {...rest} />;
+}
+
+function TextArea({ value, onChange, rows = 4 }) {
+  return <textarea className="inp ta" rows={rows} value={value} onChange={e => onChange(e.target.value)} />;
+}
+
+function AiButton({ busy, label = "AI viết hộ", onClick }) {
+  return (
+    <button className={"ai-btn" + (busy ? " busy" : "")} onClick={onClick} disabled={busy} type="button">
+      <span className="ai-spark">✦</span>
+      {busy ? "đang viết…" : label}
+    </button>
+  );
+}
+
+function Section({ title, action, children }) {
+  return (
+    <div className="sec">
+      <div className="sec-h">
+        <span>{title}</span>
+        {action}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/* ─────────── Image uploader ─────────── */
+function ImageUploader({ value, onChange, flash }) {
+  const inputRef = useRef(null);
+  const [meta, setMeta] = useState(null);
+
+  const handleFile = (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    if (!f.type.startsWith('image/')) {
+      flash && flash('File phải là ảnh');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      onChange(reader.result);
+      setMeta({ name: f.name, size: f.size });
+    };
+    reader.onerror = () => flash && flash('Không đọc được file');
+    reader.readAsDataURL(f);
+  };
+
+  const pick = () => inputRef.current && inputRef.current.click();
+  const clear = () => { onChange(''); setMeta(null); };
+
+  const sizeKb = meta ? Math.round(meta.size / 1024) : null;
+
+  return (
+    <div className="img-up">
+      {value ? (
+        <>
+          <div className="img-up-prev"><img src={value} alt="preview" /></div>
+          <div className="img-up-row">
+            <button type="button" className="t-btn" onClick={pick}>Đổi ảnh</button>
+            <button type="button" className="t-btn ghost" onClick={clear}>Xóa ảnh</button>
+          </div>
+          {meta && <div className="img-up-meta">{meta.name} · {sizeKb} KB</div>}
+        </>
+      ) : (
+        <button type="button" className="img-up-empty" onClick={pick}>
+          <div className="img-up-icon">+</div>
+          <div>Chọn ảnh từ máy</div>
+        </button>
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={handleFile}
+      />
+    </div>
+  );
+}
+
+/* ─────────── Studio Form ─────────── */
+function StudioForm({ data, setData, busy, setBusy, flash }) {
+  const set = (k) => (v) => setData(d => ({ ...d, [k]: v }));
+  const setAnalysis = (i, field, v) => setData(d => ({
+    ...d,
+    analysis: d.analysis.map((a, j) => j === i ? { ...a, [field]: field === 'score' ? Number(v) : v } : a)
+  }));
+  const AI = window.RealEstateAI;
+
+  const runAi = async (key, fn) => {
+    if (!window.claude) {
+      flash('AI chưa kết nối — cần tích hợp window.claude.complete');
+      return;
+    }
+    setBusy(key);
+    try { await fn(); } catch (e) { flash('Lỗi AI: ' + (e.message || 'không kết nối được')); }
+    finally { setBusy(null); }
+  };
+
+  const aiDescribe = () => runAi('describe', async () => {
+    set('description')(await AI.describe(data));
+    flash('Đã tạo mô tả mới');
+  });
+  const aiTagline = () => runAi('tagline', async () => {
+    set('tagline')(await AI.tagline(data));
+    flash('Đã tạo slogan mới');
+  });
+  const aiAnalysis = () => runAi('analysis', async () => {
+    const arr = await AI.analysis(data);
+    setData(d => ({ ...d, analysis: arr }));
+    flash('Đã tạo phân tích mới');
+  });
+  const aiFillAll = () => runAi('fillall', async () => {
+    const seed = prompt('Mô tả ngắn về sản phẩm bạn muốn AI tạo (để trống = ngẫu nhiên):', '');
+    if (seed === null) { setBusy(null); return; }
+    const obj = await AI.fillAll(seed);
+    setData(d => ({ ...d, ...obj }));
+    flash('Đã tạo dữ liệu mẫu mới');
+  });
+
+  return (
+    <>
+      <Section
+        title="01 — Thông tin chung"
+        action={<AiButton busy={busy === 'fillall'} onClick={aiFillAll} label="AI tạo toàn bộ" />}
+      >
+        <Field label="Tên sản phẩm">
+          <Input value={data.name} onChange={set('name')} />
+        </Field>
+        <Field label="Phần in nghiêng (highlight)" hint="Một phần trong tên sẽ in nghiêng + đổi màu. Để trống nếu không cần.">
+          <Input value={data.highlight} onChange={set('highlight')} />
+        </Field>
+        <Field label="Phân loại (eyebrow)" hint="Dòng phân loại in hoa, phía trên tên sản phẩm.">
+          <Input value={data.eyebrow} onChange={set('eyebrow')} />
+        </Field>
+        <Field
+          label="Slogan / tagline"
+          action={<AiButton busy={busy === 'tagline'} onClick={aiTagline} label="AI gợi ý" />}
+        >
+          <Input value={data.tagline} onChange={set('tagline')} />
+        </Field>
+        <Field label="Mã tham chiếu">
+          <Input value={data.reference} onChange={set('reference')} />
+        </Field>
+      </Section>
+
+      <Section title="02 — Hình ảnh sản phẩm">
+        <Field
+          label="Ảnh mặt tiền / hero"
+          hint="JPG · PNG · WebP. Tỉ lệ đẹp: 16:9 (Portrait) hoặc 21:9 (Noir). Ảnh được lưu trong trình duyệt cùng dữ liệu."
+        >
+          <ImageUploader value={data.imageUrl} onChange={set('imageUrl')} flash={flash} />
+        </Field>
+      </Section>
+
+      <Section title="03 — Vị trí">
+        <Field label="Địa chỉ — dòng 1">
+          <Input value={data.address1} onChange={set('address1')} />
+        </Field>
+        <Field label="Địa chỉ — dòng 2">
+          <Input value={data.address2} onChange={set('address2')} />
+        </Field>
+      </Section>
+
+      <Section title="04 — Diện tích & giá">
+        <div className="grid2">
+          <Field label="Sàn xây dựng (m²)">
+            <Input value={data.area} onChange={set('area')} />
+          </Field>
+          <Field label="Diện tích đất (m²)">
+            <Input value={data.plot} onChange={set('plot')} />
+          </Field>
+          <Field label="Số tầng">
+            <Input value={data.floors} onChange={set('floors')} />
+          </Field>
+          <Field label="Phòng ngủ">
+            <Input value={data.bedrooms} onChange={set('bedrooms')} />
+          </Field>
+          <Field label="Giá">
+            <Input value={data.price} onChange={set('price')} />
+          </Field>
+          <Field label="Đơn vị giá">
+            <Input value={data.priceUnit} onChange={set('priceUnit')} />
+          </Field>
+        </div>
+      </Section>
+
+      <Section title="05 — Pháp lý">
+        <Field label="Dòng 1">
+          <Input value={data.legalLine1} onChange={set('legalLine1')} />
+        </Field>
+        <Field label="Dòng 2">
+          <Input value={data.legalLine2} onChange={set('legalLine2')} />
+        </Field>
+      </Section>
+
+      <Section title="06 — SĐT Sale">
+        <Field label="Họ tên nhân viên">
+          <Input value={data.saleName} onChange={set('saleName')} />
+        </Field>
+        <Field label="Chức danh">
+          <Input value={data.saleRole} onChange={set('saleRole')} />
+        </Field>
+        <Field label="Số điện thoại">
+          <Input value={data.salePhone} onChange={set('salePhone')} />
+        </Field>
+        <Field label="Email">
+          <Input value={data.saleEmail} onChange={set('saleEmail')} />
+        </Field>
+      </Section>
+
+      <Section title="07 — Mô tả sản phẩm">
+        <Field
+          label="Đoạn mô tả"
+          hint="3–4 câu, tập trung chất liệu / không gian / bối cảnh."
+          action={<AiButton busy={busy === 'describe'} onClick={aiDescribe} />}
+        >
+          <TextArea value={data.description} onChange={set('description')} rows={6} />
+        </Field>
+      </Section>
+
+      <Section
+        title="08 — Phân tích & đánh giá"
+        action={<AiButton busy={busy === 'analysis'} onClick={aiAnalysis} label="AI phân tích" />}
+      >
+        {data.analysis.map((row, i) => (
+          <div className="anl-row" key={i}>
+            <div className="anl-row-h">
+              <Input value={row.label} onChange={v => setAnalysis(i, 'label', v)} />
+              <div className="anl-score">
+                <input
+                  type="number" step="0.1" min="0" max="10"
+                  value={row.score}
+                  onChange={e => setAnalysis(i, 'score', e.target.value)}
+                  className="inp inp-score"
+                />
+                <span>/10</span>
+              </div>
+            </div>
+            <Input value={row.text} onChange={v => setAnalysis(i, 'text', v)} />
+          </div>
+        ))}
+      </Section>
+
+      <Section title="09 — Thương hiệu">
+        <Field label="Ký hiệu ngắn (logo)">
+          <Input value={data.brandShort} onChange={set('brandShort')} />
+        </Field>
+        <Field label="Tên thương hiệu">
+          <Input value={data.brandName} onChange={set('brandName')} />
+        </Field>
+        <Field label="Tagline thương hiệu">
+          <Input value={data.brandTag} onChange={set('brandTag')} />
+        </Field>
+      </Section>
+    </>
+  );
+}
+
+/* ─────────── Studio App ─────────── */
+function StudioApp() {
+  const [data, setData] = useState(() => {
+    try {
+      const saved = localStorage.getItem('card_data');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return JSON.parse(JSON.stringify(window.DEFAULT_CARD_DATA));
+  });
+  const [view, setView] = useState(() => localStorage.getItem('card_view') || 'both');
+  const [busy, setBusy] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    try { localStorage.setItem('card_data', JSON.stringify(data)); } catch {}
+  }, [data]);
+
+  useEffect(() => {
+    try { localStorage.setItem('card_view', view); } catch {}
+  }, [view]);
+
+  const flash = (msg) => { setToast(msg); setTimeout(() => setToast(null), 2200); };
+
+  const reset = () => {
+    if (confirm('Khôi phục dữ liệu mẫu? Mọi thay đổi sẽ mất.')) {
+      setData(JSON.parse(JSON.stringify(window.DEFAULT_CARD_DATA)));
+      flash('Đã khôi phục dữ liệu mẫu');
+    }
+  };
+
+  const slugName = () =>
+    (data.name || 'card').toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'card';
+
+  const exportJson = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `card-${slugName()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    flash('Đã tải xuống JSON');
+  };
+
+  const downloadImages = async () => {
+    if (!window.html2canvas) {
+      flash('Thư viện ảnh chưa tải xong — thử lại sau');
+      return;
+    }
+    setBusy('download');
+    try {
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+      const hosts = Array.from(document.querySelectorAll('.preview-stage .card-host'));
+      if (hosts.length === 0) {
+        flash('Không có thẻ để tải');
+        return;
+      }
+      const slug = slugName();
+      for (const host of hosts) {
+        const name = host.dataset.cardName || 'card';
+        const canvas = await window.html2canvas(host, {
+          backgroundColor: null,
+          scale: 2,
+          useCORS: true,
+          logging: false,
+        });
+        await new Promise(resolve => {
+          canvas.toBlob(blob => {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `card-${slug}-${name}.png`;
+            a.click();
+            URL.revokeObjectURL(url);
+            resolve();
+          }, 'image/png');
+        });
+      }
+      flash(`Đã tải ${hosts.length} ảnh PNG`);
+    } catch (e) {
+      flash('Lỗi tải ảnh: ' + (e.message || 'không xác định'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="app">
+      <header className="topbar no-print">
+        <div className="brand">
+          <div className="brand-mark">M·I</div>
+          <div>
+            <div className="brand-name">MAISON · STUDIO</div>
+            <div className="brand-sub">HỆ THỐNG TẠO THẺ BÀI BẤT ĐỘNG SẢN</div>
+          </div>
+        </div>
+
+        <div className="topbar-r">
+          <div className="seg" role="tablist">
+            <button className={view === 'portrait' ? 'seg-on' : ''} onClick={() => setView('portrait')}>Portrait</button>
+            <button className={view === 'noir' ? 'seg-on' : ''} onClick={() => setView('noir')}>Noir</button>
+            <button className={view === 'both' ? 'seg-on' : ''} onClick={() => setView('both')}>Cả 2</button>
+          </div>
+          <button className="t-btn ghost" onClick={exportJson}>Tải JSON</button>
+          <button className="t-btn ghost" onClick={reset}>Khôi phục mẫu</button>
+          <button
+            className="t-btn primary"
+            onClick={downloadImages}
+            disabled={busy === 'download'}
+          >
+            {busy === 'download' ? 'Đang tạo…' : 'Tải hình ảnh'}
+          </button>
+        </div>
+      </header>
+
+      <div className="main">
+        <aside className="form no-print">
+          <StudioForm data={data} setData={setData} busy={busy} setBusy={setBusy} flash={flash} />
+          <div className="form-foot">
+            Dữ liệu được lưu tự động vào trình duyệt của bạn.<br />
+            Nhấn <strong>Tải hình ảnh</strong> để xuất từng thẻ ra file PNG độ phân giải cao.
+          </div>
+        </aside>
+
+        <section className="preview-wrap">
+          <div className={"preview-stage view-" + view}>
+            {(view === 'portrait' || view === 'both') && (
+              <div className="card-frame">
+                <div className="frame-label no-print">
+                  <span>02 · PORTRAIT SHEET</span>
+                  <span>520 × auto</span>
+                </div>
+                <div className="card-host" data-card-name="portrait"><PortraitCard d={data} /></div>
+              </div>
+            )}
+            {(view === 'noir' || view === 'both') && (
+              <div className="card-frame">
+                <div className="frame-label no-print">
+                  <span>03 · NOIR &amp; GOLD</span>
+                  <span>820 × auto</span>
+                </div>
+                <div className="card-host" data-card-name="noir"><NoirCard d={data} /></div>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<StudioApp />);
+</script>
+</body>
+</html>
